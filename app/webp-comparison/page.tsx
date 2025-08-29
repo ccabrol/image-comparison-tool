@@ -318,7 +318,7 @@ export default function WebPComparison() {
               ) : (
                 availableImages.map((image) => (
                   <option key={image.name} value={image.name}>
-                    {image.displayName} {image.category === 'main' && '⭐'}
+                    {image.displayName} {image.category === 'main' && '⭐'} {image.category === 'testimg' && '🧪'}
                   </option>
                 ))
               )}

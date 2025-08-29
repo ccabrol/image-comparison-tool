@@ -9,6 +9,13 @@ export async function GET() {
   try {
     const publicDir = join(process.cwd(), 'public')
     const quarterCardDir = join(publicDir, 'quarterCard')
+    const testImgDir = join(publicDir, 'testimg')
+    
+    // Lire les images du dossier testimg
+    const testImages = await readdirAsync(testImgDir)
+    const validTestImages = testImages
+      .filter(file => /\.(jpg|jpeg|png)$/i.test(file))
+      .map(file => `testimg/${file}`)
     
     // Lire les images du dossier quarterCard
     const quarterCardImages = await readdirAsync(quarterCardDir)
@@ -25,6 +32,11 @@ export async function GET() {
         displayName: 'Klara Kulikova (Principal)',
         category: 'main'
       },
+      ...validTestImages.map(file => ({
+        name: file,
+        displayName: file.replace('testimg/', '').replace(/\.(jpg|jpeg|png)$/i, ''),
+        category: 'testimg'
+      })),
       ...validQuarterCardImages.map(file => ({
         name: file,
         displayName: file.replace('quarterCard/', '').replace(/\.(jpg|jpeg|png)$/i, ''),
