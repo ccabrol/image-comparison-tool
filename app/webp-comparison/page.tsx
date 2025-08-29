@@ -447,10 +447,18 @@ export default function WebPComparison() {
                 {/* Image */}
                 <div className="relative p-4 bg-gray-700">
                   <img
-                    src={`data:image/webp;base64,${result.buffer}`}
+                    src={result.name.startsWith('Original') 
+                      ? `data:image/jpeg;base64,${result.buffer}` 
+                      : `data:image/webp;base64,${result.buffer}`
+                    }
                     alt={result.name}
                     className="mx-auto"
-                    style={{ 
+                    style={result.name.startsWith('Original') ? {
+                      maxWidth: 'none',
+                      width: `${result.dimensions.width}px`,
+                      height: `${result.dimensions.height}px`,
+                      objectFit: 'cover'
+                    } : { 
                       maxWidth: 'none',
                       width: 'auto',
                       height: 'auto'
@@ -539,6 +547,10 @@ export default function WebPComparison() {
                           </pre>
                         </div>
                       </>
+                    ) : result.name.startsWith('Original') ? (
+                      <div className="text-xs text-gray-500">
+                        <strong>Image originale :</strong> Aucun traitement appliqué
+                      </div>
                     ) : (
                       <div className="space-y-3">
                         <div className="text-xs text-yellow-400 font-medium">

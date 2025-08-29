@@ -89,8 +89,42 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Obtenir les métadonnées de l'image originale
+    const originalMetadata = await sharp(imageBuffer).metadata()
+
+    // Calculer les dimensions après resize (pour affichage)
+    let displayWidth = width
+    let displayHeight = height || Math.round(width * (originalMetadata.height || 1) / (originalMetadata.width || 1))
+    
+    // Appliquer withoutEnlargement logic
+    if (originalMetadata.width && originalMetadata.height) {
+      if (width > originalMetadata.width) {
+        displayWidth = originalMetadata.width
+        displayHeight = originalMetadata.height
+      }
+    }
+
+    const originalResult = {
+      index: -1,
+      name: 'Original (No Processing)',
+      description: 'Image originale brute - aucun traitement appliqué',
+      options: {},
+      fullParams: {
+        resize: 'Display only - no server processing',
+        webp: 'none - original format preserved'
+      },
+      buffer: imageBuffer.toString('base64'),
+      fileSize: imageBuffer.length,
+      fileSizeKB: Math.round(imageBuffer.length / 1024 * 100) / 100,
+      processTime: 0,
+      dimensions: {
+        width: displayWidth,
+        height: displayHeight
+      }
+    }
+
     // Générer toutes les versions WebP
-    const results = await Promise.all(
+    const webpResults = await Promise.all(
       configurationsToUse.map(async (config, index) => {
         const startTime = Date.now()
         
@@ -126,18 +160,21 @@ export async function GET(request: NextRequest) {
           fileSizeKB: Math.round(outputBuffer.length / 1024 * 100) / 100,
           processTime,
           dimensions: {
-            width: metadata.width,
-            height: metadata.height
+            width: metadata.width || 0,
+            height: metadata.height || 0
           }
         }
       })
     )
 
+    // Combiner l'image originale avec les résultats WebP
+    const allResults = [originalResult, ...webpResults]
+
     // Calculer les ratios de compression
     const originalSize = imageBuffer.length
-    const resultsWithRatio = results.map(result => ({
+    const resultsWithRatio = allResults.map(result => ({
       ...result,
-      compressionRatio: Math.round((1 - result.fileSize / originalSize) * 100 * 100) / 100
+      compressionRatio: result.name.startsWith('Original') ? 0 : Math.round((1 - result.fileSize / originalSize) * 100 * 100) / 100
     }))
 
     return NextResponse.json({
